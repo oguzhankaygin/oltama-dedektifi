@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14352e">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./ikon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./ikon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Kampüs Oltama Dedektifi</title>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#incele">Mesaj incelemeye geç</a>
+  <header class="hero">
+    <div class="wrap">
+      <nav aria-label="Sayfa bölümleri">
+        <a class="brand" href="./"><img src="./ikon.svg" alt="" width="42" height="42"> Kampüs Oltama Dedektifi</a>
+        <div class="nav-links">
+          <a href="#incele">İncele</a>
+          <a href="#adimlar">Ne yapmalıyım?</a>
+          <a href="#kontrol">Kontrol listesi</a>
+          <a href="#alistirma">Alıştırma</a>
+        </div>
+      </nav>
+      <div class="intro">
+        <h1>Şüpheli mesajı incele</h1>
+        <p>E-posta, SMS veya WhatsApp mesajını yapıştır. Şüpheli işaretleri mesajdaki alıntılarla gör ve sonraki adımını seç.</p>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="workspace" id="incele">
+      <section class="panel">
+        <h2>Mesaj analizi</h2>
+        <p>Mesajın tarayıcında kalır. Yalnızca onay verirsen kontrol listesi bu cihazda saklanır.</p>
+        <form id="analysis">
+          <label for="message">Şüpheli mesaj</label>
+          <textarea id="message" rows="8" maxlength="100000" required placeholder="Mesajı, varsa Kimden ve Reply-To satırlarıyla yapıştır."></textarea>
+          <label for="school">Okulunun alan adı <small>İsteğe bağlı</small></label>
+          <input id="school" type="text" maxlength="253" autocapitalize="none" spellcheck="false" placeholder="ornek.edu.tr">
+          <div class="actions">
+            <button type="submit">Mesajı incele</button>
+            <button type="button" class="secondary" id="demo">Örnek doldur</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel result" aria-labelledby="result-title">
+        <h2 id="result-title">İnceleme sonucu</h2>
+        <p class="risk" id="risk" role="status">İncelemek için bir mesaj gir.</p>
+        <ul id="signals" class="signals"></ul>
+        <p class="notice">Bu bir güvenlik garantisi değildir; emin değilsen bağlantıya tıklama, kurumun resmî kanalından kendin doğrula.</p>
+      </section>
+    </div>
+    <section class="panel claude">
+      <details id="claude">
+        <summary>Claude ile de incele</summary>
+        <p>Önizlemeyi kontrol et. Claude’a aktarmak istediğin metni kendi hesabında yapıştırabilirsin. Kural analizi çevrimdışı çalışır.</p>
+        <button id="prepare" type="button" class="secondary">Maskeli önizlemeyi hazırla</button>
+        <div id="claude-fields" hidden>
+          <p id="preview-label" class="field-label">Maskelenmiş mesaj</p>
+          <pre id="preview" tabindex="0" aria-labelledby="preview-label"></pre>
+          <button id="open" type="button">Claude’da aç</button>
+          <div id="fallback" hidden>
+            <label for="prompt">Hazır istemi kopyala</label>
+            <textarea id="prompt" readonly rows="5" spellcheck="false"></textarea>
+            <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude’u aç</a>
+          </div>
+          <form id="import">
+            <label for="response">Claude’un yanıtını yapıştır</label>
+            <textarea id="response" rows="4" maxlength="100000" required spellcheck="false"></textarea>
+            <button class="secondary" type="submit">Yanıtı doğrula ve ekle</button>
+          </form>
+        </div>
+        <p id="claude-status" role="status"></p>
+      </details>
+    </section>
+    <div class="workspace support">
+      <section class="panel" id="adimlar">
+        <h2>Ne yapmalıyım?</h2>
+        <label for="situation">Durumum</label>
+        <select id="situation">
+          <option>Tıklamadım</option>
+          <option>Bağlantıya tıkladım</option>
+          <option>Şifremi girdim</option>
+          <option>Kart/banka bilgisi verdim</option>
+        </select>
+        <div role="status"><ul id="advice"></ul></div>
+        <p>Şüpheli mesajı okulunun bilgi işlem birimine iletebilirsin.</p>
+        <p>Türkiye’de siber olay ihbarı için USOM’un 2026 duyurusuna göre ihbar süreçleri www.siberguvenlik.gov.tr adresine taşınıyor. Güncel bilgi için <a href="https://www.usom.gov.tr/bildirim">USOM bildirim sayfasına</a> bak.</p>
+      </section>
+      <section class="panel" id="kontrol">
+        <h2>Kişisel güvenlik kontrol listesi</h2>
+        <label for="progress" id="progress-label">Tamamlanan adımlar</label>
+        <progress id="progress" value="0" max="8"></progress>
+        <div id="checklist">
+          <label><input type="checkbox"> Her hesap için farklı şifre kullanıyorum.</label>
+          <label><input type="checkbox"> Şifre yöneticisi kullanıyorum.</label>
+          <label><input type="checkbox"> Okul e-postası ve e-Devlet’te varsa iki adımlı doğrulamayı açtım.</label>
+          <label><input type="checkbox"> Kurtarma e-postam ve telefonum güncel.</label>
+          <label><input type="checkbox"> Tarayıcım ve telefonum güncel.</label>
+          <label><input type="checkbox"> Bilinmeyen kaynaklardan uygulama yüklemiyorum.</label>
+          <label><input type="checkbox"> Paylaşılan bilgisayarlarda oturumumu kapatıyorum.</label>
+          <label><input type="checkbox"> Doğrulama kodumu kimseyle paylaşmıyorum.</label>
+        </div>
+        <label class="consent"><input type="checkbox" id="consent"> Kontrol listemi bu tarayıcıda sakla.</label>
+        <button id="erase" type="button" class="secondary">Verilerimi sil</button>
+        <p id="storage-status" role="status"></p>
+      </section>
+    </div>
+    <section class="panel" id="alistirma">
+      <h2>Oltama mı?</h2>
+      <p>Mesajlar ve adresler kurgusaldır. Her mesajı değerlendir, ardından açıklamayı ve işaretleri gör.</p>
+      <p id="score" role="status"></p>
+      <p id="question-number"></p>
+      <pre id="question"></pre>
+      <div class="actions">
+        <button type="button" id="phish">Oltama</button>
+        <button type="button" id="legitimate" class="secondary">Meşru</button>
+        <button type="button" id="next" class="secondary" hidden>Sonraki mesaj</button>
+      </div>
+      <div id="feedback" role="status"></div>
+      <button type="button" class="secondary" id="print">Yazdırılabilir alıştırma kâğıdı</button>
+    </section>
+    <section class="print-only" aria-labelledby="worksheet-title">
+      <h1 id="worksheet-title">Oltama mı? Alıştırma kâğıdı</h1>
+      <p>Her kurgusal mesaj için bir seçenek işaretle ve kararına yol açan ipuçlarını yaz.</p>
+      <ol id="worksheet"></ol>
+    </section>
+  </main>
+  <footer><div class="wrap">
+    <p>Sayfa bir kez açıldıktan sonra çevrimdışı da çalışır.</p>
+    <a href="https://oguzhankaygin.github.io/ogrenci-proje-baslangic/#araclar">Diğer ücretsiz öğrenci araçları</a>
+  </div></footer>
+</body>
+</html>
