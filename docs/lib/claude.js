@@ -1,7 +1,8 @@
 import { urls } from './links.js';
 
-export const LIMIT = 100_000;
-export const normalizeLines = text => text.replace(/\r\n/g, '\n');
+import { findJsonObject, normalizeLines } from './json-response.js';
+
+export { LIMIT, normalizeLines } from './json-response.js';
 const types = ['kimlik_bilgisi', 'aciliyet', 'odul', 'baglanti', 'gonderen', 'ek', 'kanal', 'diger'];
 const risks = ['dusuk', 'orta', 'yuksek'];
 
@@ -41,43 +42,14 @@ function valid(value) {
     value.yapilacaklar.every(item => bounded(item, 400));
 }
 
-function objectEnd(text, start) {
-  let depth = 0;
-  let quoted = false;
-  for (let i = start; i < text.length; i++) {
-    const char = text[i];
-    if (quoted && char === '\\') {
-      i++;
-    } else if (char === '"') {
-      quoted = !quoted;
-    } else if (!quoted && char === '{') {
-      depth++;
-    } else if (!quoted && char === '}' && --depth === 0) {
-      return i + 1;
-    }
-  }
-  return -1;
-}
-
 export function readResponse(text, maskedMessage) {
-  if (text.length > LIMIT) return null;
-  let start = text.indexOf('{');
-  for (let attempt = 0; start !== -1 && attempt < 200; attempt++, start = text.indexOf('{', start + 1)) {
-    const end = objectEnd(text, start);
-    if (end === -1) continue;
-    try {
-      const value = JSON.parse(text.slice(start, end));
-      if (!valid(value)) continue;
-      const source = normalizeLines(maskedMessage);
-      const signals = value.isaretler.filter(item =>
-        bounded(item.alinti, 240, 8) && source.includes(normalizeLines(item.alinti)));
-      return {
-        signals: signals.map(({ tur, alinti, aciklama }) => ({ tur, alinti, aciklama })),
-        dropped: value.isaretler.length - signals.length
-      };
-    } catch {
-      // Çevre metindeki bu aday geçerli JSON olmayabilir.
-    }
-  }
-  return null;
+  const value = findJsonObject(text, valid);
+  if (!value) return null;
+  const source = normalizeLines(maskedMessage);
+  const signals = value.isaretler.filter(item =>
+    bounded(item.alinti, 240, 8) && source.includes(normalizeLines(item.alinti)));
+  return {
+    signals: signals.map(({ tur, alinti, aciklama }) => ({ tur, alinti, aciklama })),
+    dropped: value.isaretler.length - signals.length
+  };
 }

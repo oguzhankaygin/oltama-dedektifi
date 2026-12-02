@@ -1,8 +1,9 @@
 const PREFIX = 'oltama-dedektifi-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const FILES = [
   './', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
   './lib/links.js', './lib/analyze.js', './lib/claude.js', './lib/exercises.js',
+  './lib/json-response.js', './lib/senaryo.js',
   './manifest.webmanifest', './ikon.svg'
 ];
 const PNGS = ['./ikon-192.png', './ikon-512.png'];

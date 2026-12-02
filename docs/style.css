@@ -87,3 +87,17 @@ footer { border-top: 1px solid var(--line); padding-bottom: 1.5rem; }
   .print-only li { break-inside: avoid; margin-bottom: .75rem; }
   .print-only pre { background: #fff; border: 1px solid #888; padding: .4rem; }
 }
+
+input, select, textarea { font-size: max(1rem, 16px); }
+#checklist label, .consent { min-height: 24px; }
+.scenario-tools { margin-block: 1rem; padding-block: 1rem; border-top: 1px solid var(--line); }
+.scenario-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+#scenario-options fieldset { min-inline-size: 0; margin: 1rem 0; border: 1px solid var(--line); border-radius: .5rem; }
+#scenario-options legend { font-weight: 650; }
+#scenario-options label:has(input) { display: inline-flex; min-height: 24px; align-items: center; gap: .45rem; margin: .2rem .8rem .2rem 0; }
+#scenario-file { max-inline-size: 100%; }
+.actions[hidden] { display: none; }
+#feedback, .answer-key { overflow-wrap: anywhere; }
+@media print {
+  .answer-key { break-before: page; }
+}

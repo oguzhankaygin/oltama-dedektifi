@@ -12,6 +12,8 @@
 
 Kontrol listesi kişisel güvenlik adımlarını takip etmeyi sağlar. On kurgusal örneği çevrimiçi alıştırma olarak çözebilir veya çalışma kâğıdını yazdırabilirsin.
 
+Alıştırma bölümünde **Claude ile yeni set üret** seçeneğinden seviye, kanal, konu ve mesaj sayısını belirle. İstemi kendi Claude hesabına yapıştırıp JSON yanıtını araca geri aktar. Seti çözebilir, paylaşmak için JSON olarak indirip yeniden yükleyebilir veya ayrı cevap anahtarıyla yazdırabilirsin. Yüklenen set sekme açıkken bellekte tutulur.
+
 ## Gizlilik
 
 Mesaj ve analiz tarayıcıda işlenir. Araç bağlantıları açmaz ve mesajı ağ üzerinden göndermez. Kontrol listesi yalnızca onay verdiğinde tarayıcıda saklanır. Saklanan veriyi **Verilerimi sil** ile kaldırabilirsin. Maskeli istemi Claude’a kendin aktarırsın.

@@ -112,12 +112,51 @@
     <section class="panel" id="alistirma">
       <h2>Oltama mı?</h2>
       <p>Mesajlar ve adresler kurgusaldır. Her mesajı değerlendir, ardından açıklamayı ve işaretleri gör.</p>
+      <details class="scenario-tools">
+        <summary>Claude ile yeni set üret</summary>
+        <p>Seçimlerine göre hazırlanan istemi kendi Claude hesabında kullan. Yanıtı buraya yapıştırarak seti aç.</p>
+        <form id="scenario-options">
+          <div class="scenario-options">
+            <div>
+              <label for="scenario-level">Seviye</label>
+              <select id="scenario-level"><option>Kolay</option><option>Orta</option><option>Zor</option></select>
+            </div>
+            <div>
+              <label for="scenario-count">Mesaj sayısı</label>
+              <select id="scenario-count"><option>5</option><option>10</option></select>
+            </div>
+          </div>
+          <fieldset id="scenario-channels"><legend>Kanallar</legend></fieldset>
+          <fieldset id="scenario-topics"><legend>Konular</legend></fieldset>
+          <button type="submit">İstemi kopyala ve Claude’u aç</button>
+        </form>
+        <p id="scenario-prompt-status" role="status"></p>
+        <div id="scenario-fallback" hidden>
+          <label for="scenario-prompt">Hazır istemi kopyala</label>
+          <textarea id="scenario-prompt" readonly rows="5" spellcheck="false"></textarea>
+          <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude’u aç</a>
+        </div>
+        <form id="scenario-import">
+          <label for="scenario-response">Claude’un yanıtını yapıştır</label>
+          <textarea id="scenario-response" rows="4" required spellcheck="false"></textarea>
+          <div class="actions"><button type="submit" class="secondary">Seti doğrula ve aç</button></div>
+        </form>
+      </details>
+      <div class="scenario-tools">
+        <label for="scenario-file">JSON dosyası yükle</label>
+        <input id="scenario-file" type="file" accept=".json,application/json">
+        <p id="scenario-status" role="status"></p>
+        <div id="scenario-actions" class="actions" hidden>
+          <button id="scenario-download" type="button" class="secondary">Seti JSON olarak indir</button>
+          <button id="scenario-default" type="button" class="secondary">Hazır sete dön</button>
+        </div>
+      </div>
       <p id="score" role="status"></p>
       <p id="question-number"></p>
       <pre id="question"></pre>
       <div class="actions">
         <button type="button" id="phish">Oltama</button>
-        <button type="button" id="legitimate" class="secondary">Meşru</button>
+        <button type="button" id="legitimate" class="secondary">Güvenli</button>
         <button type="button" id="next" class="secondary" hidden>Sonraki mesaj</button>
       </div>
       <div id="feedback" role="status"></div>
@@ -127,6 +166,10 @@
       <h1 id="worksheet-title">Oltama mı? Alıştırma kâğıdı</h1>
       <p>Her kurgusal mesaj için bir seçenek işaretle ve kararına yol açan ipuçlarını yaz.</p>
       <ol id="worksheet"></ol>
+      <div class="answer-key" id="answer-key" hidden>
+        <h2>Cevap anahtarı</h2>
+        <ol id="worksheet-answers"></ol>
+      </div>
     </section>
   </main>
   <footer><div class="wrap">

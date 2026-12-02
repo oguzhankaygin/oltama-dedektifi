@@ -1,6 +1,8 @@
 import { analyze } from './lib/analyze.js';
 import { defang } from './lib/links.js';
 import { mask, buildPrompt, readResponse } from './lib/claude.js';
+import { LIMIT } from './lib/json-response.js';
+import { buildScenarioPrompt, channels, readScenarioResponse, topics } from './lib/senaryo.js';
 import { demo, exercises, school } from './lib/exercises.js';
 
 const get = id => document.getElementById(id);
@@ -80,25 +82,30 @@ get('prepare').addEventListener('click', () => {
   claudeStatus.textContent = 'Maskeli önizleme hazır. Paylaşmadan önce metni kontrol et.';
 });
 
-get('open').addEventListener('click', async () => {
-  const current = snapshot;
-  if (!current) return;
+async function copyAndOpenClaude(text, fallback, prompt, status, isCurrent = () => true) {
+  let copied = false;
   try {
-    await navigator.clipboard.writeText(current.prompt);
-    if (snapshot !== current) return;
-    window.open('https://claude.ai/new', '_blank', 'noopener');
-    get('fallback').hidden = false;
-    get('prompt').value = current.prompt;
-    claudeStatus.textContent = 'İstem kopyalandı. Yeni sekme açılmazsa aşağıdaki Claude bağlantısını kullan.';
+    await navigator.clipboard.writeText(text);
+    copied = true;
   } catch {
-    if (snapshot !== current) return;
-    get('fallback').hidden = false;
-    const prompt = get('prompt');
-    prompt.value = current.prompt;
+    // Kopyalama izni olmayan tarayıcılarda istem seçili olarak gösterilir.
+  }
+  if (!isCurrent()) return;
+  fallback.hidden = false;
+  prompt.value = text;
+  if (copied) {
+    window.open('https://claude.ai/new', '_blank', 'noopener');
+    status.textContent = 'İstem kopyalandı. Yeni sekme açılmazsa aşağıdaki Claude bağlantısını kullan.';
+  } else {
     prompt.focus();
     prompt.select();
-    claudeStatus.textContent = 'Otomatik kopyalama tamamlanamadı. Seçili istemi kendin kopyalayabilirsin.';
+    status.textContent = 'Otomatik kopyalama tamamlanamadı. Seçili istemi kendin kopyalayabilirsin.';
   }
+}
+
+get('open').addEventListener('click', () => {
+  const current = snapshot;
+  if (current) copyAndOpenClaude(current.prompt, get('fallback'), get('prompt'), claudeStatus, () => snapshot === current);
 });
 
 get('import').addEventListener('submit', event => {
@@ -173,55 +180,225 @@ get('erase').addEventListener('click', () => {
 });
 renderProgress();
 
+const defaultSet = exercises.map(([oltama, metin, aciklama]) => ({ oltama, metin, aciklama, ipuclari: [] }));
+let activeSet = defaultSet;
 let question = 0;
 let answered = 0;
 let correct = 0;
 const choices = [get('phish'), get('legitimate')];
 const next = get('next');
 const feedback = get('feedback');
+const questionText = get('question');
+
+function showScore() {
+  get('score').textContent = answered === activeSet.length
+    ? `Set tamamlandı · Puan ${correct}/${activeSet.length}`
+    : `Skor ${correct}/${answered} · Toplam ${activeSet.length} mesaj`;
+}
+
+const channelLabel = kanal => kanal ? ` · ${channels[kanal]}` : '';
+
 function showQuestion() {
-  get('score').textContent = `Skor ${correct}/${answered} · Toplam ${exercises.length} mesaj`;
-  get('question-number').textContent = `Mesaj ${question + 1}/${exercises.length}`;
-  get('question').textContent = defang(exercises[question][1]);
+  const { kanal, metin } = activeSet[question];
+  showScore();
+  get('question-number').textContent = `Mesaj ${question + 1}/${activeSet.length}${channelLabel(kanal)}`;
+  questionText.textContent = kanal ? metin : defang(metin);
   feedback.replaceChildren();
   choices.forEach(button => { button.disabled = false; });
   next.hidden = true;
 }
+
+function highlightHints(text, hints) {
+  const marked = new Uint8Array(text.length);
+  for (const { alinti } of hints) {
+    for (let at = text.indexOf(alinti); at !== -1; at = text.indexOf(alinti, at + 1)) {
+      marked.fill(1, at, at + alinti.length);
+    }
+  }
+  const parts = [];
+  for (let start = 0, end = 1; end <= text.length; end++) {
+    if (marked[start] === marked[end]) continue;
+    const passage = text.slice(start, end);
+    parts.push(marked[start] ? element('mark', passage) : document.createTextNode(passage));
+    start = end;
+  }
+  questionText.replaceChildren(...parts);
+}
+
 function answer(choice) {
-  const [expected, example, explanation] = exercises[question];
+  const { oltama, metin, aciklama, ipuclari } = activeSet[question];
   answered++;
-  correct += Number(choice === expected);
-  get('score').textContent = `Skor ${correct}/${answered} · Toplam ${exercises.length} mesaj`;
-  const result = analyze(example, school);
-  const list = document.createElement('ul');
-  list.className = 'signals';
-  renderSignals(list, result.signals);
-  feedback.replaceChildren(
-    element('p', `${choice === expected ? 'Doğru.' : 'Bu örneğin yanıtı farklı.'} ${expected ? 'Oltama.' : 'Meşru.'} ${explanation}`), list
-  );
+  correct += Number(choice === oltama);
+  showScore();
+  highlightHints(activeSet === defaultSet ? defang(metin) : metin, ipuclari);
+  feedback.replaceChildren(element('p', `${choice === oltama ? 'Doğru.' : 'Yanlış.'} ${oltama ? 'Oltama.' : 'Güvenli.'} ${defang(aciklama)}`));
+  if (ipuclari.length) {
+    const hints = document.createElement('ul');
+    for (const { alinti, neden } of ipuclari) hints.append(element('li', `“${defang(alinti)}” · ${defang(neden)}`));
+    feedback.append(element('h3', 'İpuçları'), hints);
+  }
+  feedback.append(element('h3', 'Dedektifin gördükleri'));
+  const { signals } = analyze(metin, school);
+  if (signals.length) {
+    const list = document.createElement('ul');
+    list.className = 'signals';
+    renderSignals(list, signals);
+    feedback.append(list);
+  } else {
+    feedback.append(element('p', 'Çevrimdışı kurallar belirgin bir işaret bulmadı.'));
+  }
   choices.forEach(button => { button.disabled = true; });
   next.hidden = false;
-  next.textContent = answered === exercises.length ? 'Yeniden başla' : 'Sonraki mesaj';
+  next.textContent = answered === activeSet.length ? 'Yeniden başla' : 'Sonraki mesaj';
   next.focus();
 }
+
+function resetExercise() {
+  question = 0;
+  answered = 0;
+  correct = 0;
+  showQuestion();
+}
+
 choices[0].addEventListener('click', () => answer(true));
 choices[1].addEventListener('click', () => answer(false));
 next.addEventListener('click', () => {
-  question = (question + 1) % exercises.length;
-  if (question === 0) {
-    answered = 0;
-    correct = 0;
+  if (answered === activeSet.length) resetExercise();
+  else {
+    question++;
+    showQuestion();
   }
-  showQuestion();
   choices[0].focus();
 });
-for (const [, example] of exercises) {
-  const row = document.createElement('li');
-  row.append(element('pre', defang(example)), element('p', '□ Oltama   □ Meşru     İpucu ___________________________________'));
-  get('worksheet').append(row);
+
+function renderWorksheet() {
+  const rows = [];
+  const answers = [];
+  for (const { kanal, metin, oltama, aciklama, ipuclari } of activeSet) {
+    const row = document.createElement('li');
+    if (kanal) row.append(element('strong', channels[kanal]));
+    row.append(element('pre', defang(metin)), element('p', '□ Oltama   □ Güvenli     İpucu ____________________'));
+    rows.push(row);
+    const answer = document.createElement('li');
+    answer.append(element('strong', oltama ? 'Oltama' : 'Güvenli'), element('p', defang(aciklama)));
+    for (const { alinti, neden } of ipuclari) answer.append(element('p', `“${defang(alinti)}” · ${defang(neden)}`));
+    answers.push(answer);
+  }
+  get('worksheet').replaceChildren(...rows);
+  get('worksheet-answers').replaceChildren(...answers);
+  get('answer-key').hidden = activeSet === defaultSet;
 }
+
+function useSet(set) {
+  activeSet = set;
+  get('scenario-actions').hidden = set === defaultSet;
+  resetExercise();
+  renderWorksheet();
+}
+
+function addOptions(id, options) {
+  for (const [value, title] of options) {
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.value = value;
+    check.checked = true;
+    const label = document.createElement('label');
+    label.append(check, title);
+    get(id).append(label);
+  }
+}
+const selected = id => [...get(id).querySelectorAll('input:checked')].map(check => check.value);
+addOptions('scenario-channels', Object.entries(channels));
+addOptions('scenario-topics', topics.map(topic => [topic, topic]));
+
+const promptStatus = get('scenario-prompt-status');
+let promptRequest = 0;
+get('scenario-options').addEventListener('change', () => {
+  promptRequest++;
+  get('scenario-fallback').hidden = true;
+  promptStatus.textContent = '';
+});
+get('scenario-options').addEventListener('submit', event => {
+  event.preventDefault();
+  const request = ++promptRequest;
+  const chosenChannels = selected('scenario-channels');
+  const chosenTopics = selected('scenario-topics');
+  if (!chosenChannels.length || !chosenTopics.length) {
+    promptStatus.textContent = 'En az bir kanal ve bir konu seç.';
+    return;
+  }
+  const text = buildScenarioPrompt({
+    level: get('scenario-level').value, channels: chosenChannels,
+    topics: chosenTopics, count: Number(get('scenario-count').value)
+  });
+  copyAndOpenClaude(text, get('scenario-fallback'), get('scenario-prompt'), promptStatus, () => request === promptRequest);
+});
+
+const scenarioStatus = get('scenario-status');
+function importSet(text) {
+  if (text.length > LIMIT) {
+    scenarioStatus.textContent = 'Yanıt 100.000 karakter sınırını aşıyor.';
+    return;
+  }
+  const result = readScenarioResponse(text);
+  if (!result) {
+    scenarioStatus.textContent = 'Senaryo JSON’u bulunamadı. Claude’un tam yanıtını yapıştır veya set dosyasını yükle.';
+    return;
+  }
+  const notes = [result.senaryolar.length ? `${result.senaryolar.length} mesajlık set açıldı.` : 'Sette geçerli mesaj bulunamadı.'];
+  const reasons = [
+    [result.reasons.schema, 'şema, tip veya uzunluk ihlali'],
+    [result.reasons.address, 'izin verilmeyen adres'],
+    [result.reasons.noHints, 'geçerli ipucu olmayan oltama mesajı'],
+    [result.reasons.limit, '10 öğe sınırı']
+  ].filter(([count]) => count).map(([count, reason]) => `${count} ${reason}`);
+  if (result.dropped) notes.push(`${result.dropped} mesaj atıldı (${reasons.join(', ')}).`);
+  if (result.droppedHints) notes.push(`${result.droppedHints} ipucu mesajda birebir bulunamadığı için atıldı.`);
+  if (result.unbalanced) notes.push('Set dengesiz. Tüm mesajlar aynı yanıtı bekliyor.');
+  if (result.senaryolar.length) useSet(result.senaryolar);
+  scenarioStatus.textContent = notes.join(' ');
+}
+
+let importRequest = 0;
+get('scenario-import').addEventListener('submit', event => {
+  event.preventDefault();
+  importRequest++;
+  importSet(get('scenario-response').value);
+});
+get('scenario-file').addEventListener('change', async event => {
+  const input = event.currentTarget;
+  const [file] = input.files;
+  input.value = '';
+  if (!file) return;
+  const request = ++importRequest;
+  if (file.size > LIMIT * 4 + 3) {
+    scenarioStatus.textContent = 'Dosya 100.000 karakter sınırını aşıyor.';
+    return;
+  }
+  try {
+    const text = await file.text();
+    if (request === importRequest) importSet(text);
+  } catch {
+    if (request === importRequest) scenarioStatus.textContent = 'JSON dosyası okunamadı.';
+  }
+});
+get('scenario-default').addEventListener('click', () => {
+  importRequest++;
+  useSet(defaultSet);
+  scenarioStatus.textContent = 'Hazır set açıldı.';
+  choices[0].focus();
+});
+get('scenario-download').addEventListener('click', () => {
+  const json = JSON.stringify({ senaryolar: activeSet });
+  const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'oltama-alistirma-seti.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
 get('print').addEventListener('click', () => window.print());
-showQuestion();
+useSet(defaultSet);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

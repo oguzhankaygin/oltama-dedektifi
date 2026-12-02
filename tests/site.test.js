@@ -11,10 +11,10 @@ test('önbellek listesi bütün site dosyalarını kapsar ve yollar çözümleni
   const { FILES, PNGS, CACHE } = runInNewContext(worker + '\n;({ FILES, PNGS, CACHE })', {
     self: { addEventListener() {} }
   });
-  assert.equal(CACHE, 'oltama-dedektifi-v1');
+  assert.equal(CACHE, 'oltama-dedektifi-v2');
   for (const path of ['./', './index.html', './style.css', './app.js', './sw.js', './.nojekyll',
     './manifest.webmanifest', './ikon.svg', './lib/links.js', './lib/analyze.js',
-    './lib/claude.js', './lib/exercises.js']) assert.ok(FILES.includes(path), path);
+    './lib/claude.js', './lib/exercises.js', './lib/json-response.js', './lib/senaryo.js']) assert.ok(FILES.includes(path), path);
   for (const path of FILES) assert.ok(existsSync(new URL(path, docs)), path);
   for (const { src, sizes } of manifest.icons.filter(icon => icon.type === 'image/png')) {
     assert.ok(PNGS.includes('./' + src));
